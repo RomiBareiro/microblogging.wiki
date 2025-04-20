@@ -63,6 +63,7 @@ This structure isolates your core business rules in `service` and `model`, while
 # API Endpoints
 
 All routes are under `/V1`, so e.g. your base URL is `http://localhost:8080/V1`
+(Get the Postman collection [Postman collection](https://gold-zodiac-833973.postman.co/workspace/My-Workspace~80028db3-43aa-4c5a-80c9-26d8a011a714/collection/19606323-5166da30-f0f6-4d95-843e-95103e8e440a?action=share&creator=19606323&active-environment=19606323-af0be3f3-7a82-4e50-bd3a-87bd02fc5c38))
 
 - **POST /v1/user**  
   Create a new user.
