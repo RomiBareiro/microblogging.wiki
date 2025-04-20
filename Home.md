@@ -87,7 +87,7 @@ All routes are under `/V1`, so e.g. your base URL is `http://localhost:8080/V1`
 
 Refer to `swagger.yml` for full details on request/response schemas.
 
-**Refer to the `swagger.yml` for full API documentation.**
+**Refer to the [`swagger.yml`](https://github.com/RomiBareiro/microblogging/blob/main/swagger.yml) for full API documentation.** 
 
 # Test Data Initialization
 
