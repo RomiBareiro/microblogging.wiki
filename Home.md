@@ -14,18 +14,29 @@ This microblogging service, built with Go, allows users to register, create, edi
 
 ## Architecture Design
 
-The system is structured using a **Clean Architecture** approach, with clear separation between the core business logic, data access layer, and external interfaces. Below is a high-level overview:
+The system follows a **Layered Architecture** with a **Ports & Adapters (Hexagonal)** flavor, clearly separating core logic from external concerns:
 
-- **Controllers** handle HTTP requests and map them to the service layer.
-- **Services** implement the core business logic for handling user registrations and posts.
-- **Repositories** are responsible for interacting with the database using PostgreSQL.
-- **DTOs** (Data Transfer Objects) are used to encapsulate data between the layers.
+- **Domain Layer (`model`):**  
+  - Defines domain entities (`User`, `Post`, `TimelineRequest`, etc.) and shared error types.
+  - No dependencies on other packages.
 
-### Layers
+- **Application Layer (`service`):**  
+  - Exposes the `BlogService` interface and its implementation (`blogService`), orchestrating use cases (create/delete user, create/update posts, follow/unfollow, fetch timeline).  
+  - Depends only on abstractions (`PostRepository`).
 
-- **Domain Layer**: Contains the core business logic and domain models such as `User` and `Post`.
-- **Application Layer**: Implements service interfaces and coordinates use cases like creating or deleting posts.
-- **Infrastructure Layer**: Contains the implementation of repositories, database connections, and external services like logging.
+- **Infrastructure Adapters:**  
+  - **Persistence Adapter (`repository`):**  
+    - Defines the `PostRepository` interface and the PostgreSQL implementation (`DBConnector`) using **sqlx** and **zap** for logging.  
+    - Implements all data‑access methods (Save, GetTimeline, FollowUser, etc.).  
+  - **Transport Adapter (`server`):**  
+    - HTTP handlers map incoming REST calls (JSON + validation via **go-playground/validator**) to `BlogService` methods.  
+    - Encodes responses in a uniform success/error format.
+
+- **Configuration & Wiring (`config`):**  
+  - Bootstraps the database connection, logger, and wires adapters to the service.  
+  - Starts the HTTP server at `/V1/...` routes.
+
+This structure isolates your core business rules in `service` and `model`, while `server` and `repository` act as interchangeable adapters—making the system easy to test, extend or replace persistence and transport layers without touching the core logic.
 
 ## Technology Stack
 
@@ -33,6 +44,9 @@ The system is structured using a **Clean Architecture** approach, with clear sep
 - **PostgreSQL**: A robust relational database used for storing user data and posts. The choice was made due to its reliability and rich feature set.
 - **Docker**: Utilized for containerizing both the Go application and PostgreSQL database, ensuring consistent development, testing, and deployment environments.
 - **Swagger**: API documentation is maintained with Swagger for easy interaction and understanding of the service endpoints.
+- **GitHub Actions**:  
+  - **Tests** (`.github/workflows/tests.yml`): runs `go test ./...` on every push/PR.  
+  - **Lint & Format** (`.github/workflows/lint.yml`): runs `go fmt`, `go vet` (plus any configured linters) on every push/PR.
 
 ## Deployment and Infrastructure
 
@@ -48,15 +62,30 @@ The system is structured using a **Clean Architecture** approach, with clear sep
 
 # API Endpoints
 
-The following are the API endpoints for the microblogging service:
+All routes are under `/V1`, so e.g. your base URL is `http://localhost:8080/V1`
 
-- **POST /v1/user**: Creates a new user.
-- **DELETE /v1/user/{id}**: Deletes a user by their ID.
-- **POST /v1/posts**: Creates a new post.
-- **GET /v1/timeline?user_id=&limit=&before=**: Retrieves the timeline of user's folowees with a given limit and a date limit (before)
-- **PUT /v1/posts/**: Updates an existing post by its ID.
-- **DELETE /v1/posts/{id}**: Deletes a post by its ID.
-- **POST /v1/follow**: Allows a user to follow another user.
+- **POST /v1/user**  
+  Create a new user.
+
+- **DELETE /v1/user/{id}**  
+  Delete a user by UUID.
+
+- **POST /v1/post**  
+  Create a new post.
+
+- **PUT /v1/post**  
+  Update an existing post (body must include `post_id`, `user_id`, `content`).
+
+- **GET /v1/timeline?user_id={uuid}&limit={int}&before={date‑time}**  
+  Fetch the authenticated user’s timeline (their followees’ posts), with optional pagination.
+
+- **POST /v1/follow**  
+  Follow another user.
+
+- **GET /v1/followees/{id}?limit={int}**  
+  List the followees of user `{id}`, up to `limit` results.
+
+Refer to `swagger.yml` for full details on request/response schemas.
 
 **Refer to the `swagger.yml` for full API documentation.**
 
@@ -64,10 +93,10 @@ The following are the API endpoints for the microblogging service:
 
 When the application is started via Docker, the system automatically populates the database with sample users and posts for testing purposes. This allows you to interact with the endpoints immediately without manually creating data.
 
+**Check this file to get preloaded data: https://github.com/RomiBareiro/microblogging/tree/main/config/db_creation**
 ### Preloaded Users:
- Check this file to get preloaded users https://github.com/RomiBareiro/microblogging/tree/main/config/db_creation
 
-Each user has a unique ID and can be used to test user-related operations (e.g., follow/unfollow, post creation).
+Each user has a unique ID and can be used to test user-related operations (e.g., follow/delete, post creation).
 
 ### Preloaded Posts:
 Each preloaded user is assigned one or more posts with content generated via a faker library. These can be accessed via `/v1/posts` and used to test listing, updating, and deleting operations.
