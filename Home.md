@@ -83,6 +83,9 @@ All routes are under `/V1`, so e.g. your base URL is `http://localhost:8080/V1`
 - **POST /v1/follow**  
   Follow another user.
 
+- **POST /v1/unfollow**  
+  Unfollow another user.
+
 - **GET /v1/followees/{id}?limit={int}**  
   List the followees of user `{id}`, up to `limit` results.
 
